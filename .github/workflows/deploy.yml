@@ -25,21 +25,10 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Prepare site folder
+        shell: bash
         run: |
           set -euo pipefail
-          test -f index.html
-          mkdir _site
-          cp -a index.html css js assets vendor .nojekyll _site/
-          find _site -type f | sort
+          echo "Repository contents:"; find . -path ./.git -prune -o -type f -print | sort | head -100
 
-      - name: Configure Pages
-        uses: actions/configure-pages@v5
-
-      - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: _site
-
-      - name: Deploy
-        id: deployment
-        uses: actions/deploy-pages@v4
+          # If index.html is not already in the repo, try a ZIP in the root
+          if ! find . -name index.html -not -path './.git/*'
