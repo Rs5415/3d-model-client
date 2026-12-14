@@ -27,8 +27,28 @@ jobs:
       - name: Prepare site folder
         shell: bash
         run: |
-          set -euo pipefail
-          echo "Repository contents:"; find . -path ./.git -prune -o -type f -print | sort | head -100
+          set -eu
+          ZIP=$(find . -maxdepth 1 -type f -iname '*.zip' | head -n 1)
+          mkdir -p _extracted
+          if [ -n "$ZIP" ]; then unzip -q -o "$ZIP" -d _extracted; else cp -a . _extracted/; fi
+          INDEX=$(find _extracted -type f -name index.html -not -path '*/__MACOSX/*' | awk '{print length, $0}' | sort -n | head -n 1 | cut -d' ' -f2-)
+          test -n "$INDEX"
+          SRC=$(dirname "$INDEX")
+          echo "Website root: $SRC"
+          mkdir _site
+          cp -a "$SRC"/. _site/
+          rm -rf _site/.git _site/.github _site/_extracted _site/__MACOSX
+          touch _site/.nojekyll
+          find _site -type f | sort
 
-          # If index.html is not already in the repo, try a ZIP in the root
-          if ! find . -name index.html -not -path './.git/*'
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
